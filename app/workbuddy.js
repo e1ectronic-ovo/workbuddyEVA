@@ -45,12 +45,16 @@ function samePath(a, b) {
   try { return path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase(); } catch (_) { return false; }
 }
 
-// 只接受真正名为 WorkBuddy.exe 的可执行文件。
+// WorkBuddy 5.12 起拆成启动器 WorkBuddy.exe + 版本化的 WorkBuddy-app.exe，
+// 启动后真正常驻的是 WorkBuddy-app.exe；只认 WorkBuddy.exe 会把运行中的实例误判为已退出。
+const EXE_NAMES = ['workbuddy.exe', 'workbuddy-app.exe'];
+const EXE_FILTER = "Name='WorkBuddy.exe' OR Name='WorkBuddy-app.exe'";
+
 // workbuddyEVA.exe 的名字里同样含 "workbuddy"，用 --remote-debugging-port 启动它
 // 只会撞上本程序的单实例锁，既不会拉起 WorkBuddy，也不会出现 CDP 端口。
 function isWorkBuddyExe(file) {
   if (!file) return false;
-  if (path.basename(String(file)).toLowerCase() !== 'workbuddy.exe') return false;
+  if (!EXE_NAMES.includes(path.basename(String(file)).toLowerCase())) return false;
   if (process.execPath && samePath(file, process.execPath)) return false;
   return true;
 }
@@ -78,7 +82,7 @@ function runningProcesses() {
   if (process.platform !== 'win32') return [];
   try {
     const out = execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
-      "Get-CimInstance Win32_Process -Filter \"Name='WorkBuddy.exe'\" | Select-Object ProcessId,ExecutablePath,CommandLine,ThreadCount | ConvertTo-Json -Compress",
+      "Get-CimInstance Win32_Process -Filter \"" + EXE_FILTER + "\" | Select-Object ProcessId,ExecutablePath,CommandLine,ThreadCount | ConvertTo-Json -Compress",
     ], { encoding: 'utf8', timeout: 6000, windowsHide: true }).trim();
     if (!out) return [];
     const parsed = JSON.parse(out);
@@ -100,10 +104,10 @@ function runningProcesses() {
 function isRunning() {
   if (process.platform !== 'win32') return false;
   try {
-    const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq WorkBuddy.exe', '/FI', 'STATUS ne Unknown', '/NH'], {
+    const out = execFileSync('tasklist', ['/FI', 'STATUS ne Unknown', '/NH'], {
       encoding: 'utf8', timeout: 4000, windowsHide: true,
     });
-    return /WorkBuddy\.exe/i.test(out);
+    return /^WorkBuddy(?:-app)?\.exe/im.test(out);
   } catch (_) {
     return false;
   }
@@ -178,10 +182,17 @@ function rememberPort(port) {
 }
 
 async function stopWorkBuddy() {
-  try { execFileSync('taskkill', ['/IM', 'WorkBuddy.exe'], { timeout: 5000, windowsHide: true }); } catch (_) {}
+  const kill = (force) => {
+    for (const name of EXE_NAMES) {
+      const args = ['/IM', name];
+      if (force) args.push('/F');
+      try { execFileSync('taskkill', args, { timeout: 5000, windowsHide: true }); } catch (_) {}
+    }
+  };
+  kill(false);
   await sleep(1500);
   if (!runningProcesses().length) return;
-  try { execFileSync('taskkill', ['/IM', 'WorkBuddy.exe', '/F'], { timeout: 5000, windowsHide: true }); } catch (_) {}
+  kill(true);
   await sleep(800);
 }
 
