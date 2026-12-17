@@ -1011,7 +1011,7 @@ async function autoCheckinCurrent() {
   const current = wbAccountsData.current;
   if (!current || !current.hasToken) return;
   const cached = wbCheckinCache.get(current.uid);
-  if (cached && cached.today) return;
+  if (cached && cached.today && (cached.ok || cached.inactive)) return;
   if (Date.now() - wbAutoCheckinAt < 5 * 60 * 1000) return;
   wbAutoCheckinAt = Date.now();
   try {

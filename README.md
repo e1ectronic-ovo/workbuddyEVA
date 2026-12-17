@@ -179,7 +179,7 @@ installer/             安装 / 卸载程序（安装包入口）
 - **提示 WorkBuddy 没有 CDP**：启动时会弹原生对话框询问是否重启；选「是」由本程序重启，选「否」本程序退出。也可以先完全退出 WorkBuddy 再启动。
 - **未找到 WorkBuddy.exe**：设置 `WBWE_WORKBUDDY_BIN` 指向完整路径。
 - **数据想放到别的盘**：重新安装时选择数据目录，或编辑安装目录里的 `data-path.txt`，也可以用 `WBWE_DATA_DIR` 临时覆盖。
-- **会话列表为空**：确认 WorkBuddy 已登录过，且 `~/.workbuddy`（国内版）或 `~/.workbuddy-ai` 下存在 `workbuddy.db`；切换账号后点「刷新」。
+- **会话列表为空**：确认 WorkBuddy 已登录过，且 `~/.workbuddy` 下存在 `workbuddy.db`；切换账号后点「刷新」。
 - **重命名 / 删除会话失败**：数据库被 WorkBuddy 占用时写入会失败，退出 WorkBuddy 后重试；失败不会修改任何数据。
 - **面板没有壁纸**：确认 Steam 库位置被识别；可在「壁纸目录」里加入工程目录绝对路径（例如 `D:\\SteamLibrary`）。
 - **网页壁纸空白**：该工程可能依赖 Wallpaper Engine 独有 API 或外部网络，换一个 Web 工程试试。
